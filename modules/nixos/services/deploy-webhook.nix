@@ -137,6 +137,7 @@ in
       hooks = {
         deployment-state = {
           execute-command = lib.getExe deploymentState;
+          http-methods = [ "GET" ];
           include-command-output-in-response = true;
           include-command-output-in-response-on-error = true;
         };
@@ -199,24 +200,26 @@ in
       ];
     };
 
-    custom.services.caddy.virtualHosts.${config.networking.fqdn} = {
-      extraConfig = ''
-        handle /hooks/deployment-state {
-          header Cache-Control "no-store"
-          reverse_proxy localhost:${lib.toString cfg.webhookPort}
-        }
-        handle /hooks/deploy {
-          reverse_proxy localhost:${lib.toString cfg.webhookPort}
-        }
-        handle /hooks/defer-deploy {
-          reverse_proxy localhost:${lib.toString cfg.webhookPort}
-        }
-        handle /hooks/diff {
-          reverse_proxy localhost:${lib.toString cfg.webhookPort}
-        }
-      '';
-      allowedGroups = [ "automation" ];
-      allowTrustedUnderlay = false;
-    };
+    custom.services.caddy.virtualHosts =
+      config.services.webhook.hooks
+      |> lib.attrValues
+      |> lib.map (hook: {
+        name = "${hook.id}.webhook.${config.networking.fqdn}";
+        value = {
+          extraConfig = ''
+            handle / {
+              ${lib.optionalString (hook.id == "deployment-state") ''header Cache-Control "no-store"''}
+              rewrite * /hooks/${hook.id}
+              reverse_proxy localhost:${lib.toString cfg.webhookPort}
+            }
+            handle {
+              respond 404
+            }
+          '';
+          allowedGroups = [ "automation" ] ++ lib.optional (hook.id == "deployment-state") "agent";
+          allowTrustedUnderlay = false;
+        };
+      })
+      |> lib.listToAttrs;
   };
 }

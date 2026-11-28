@@ -57,7 +57,7 @@ jobs:
             |> builtins.map (name: {
               inherit name;
               expected_closure = configs.${name}.config.system.build.toplevel.outPath;
-              deployment_state_url = "https://${configs.${name}.config.networking.fqdn}/hooks/deployment-state";
+              deployment_state_url = "https://deployment-state.webhook.${configs.${name}.config.networking.fqdn}/";
             })
           ' --json)
           closure_paths=$(bash .forgejo/scripts/collect-closure-paths.sh <<< "$server_inventory")
@@ -123,7 +123,7 @@ jobs:
           if [[ "$ACTOR" == SebastianStork-Bot ]]; then
             hook=defer-deploy
           fi
-          url="https://$SERVER.splitleaf.de/hooks/$hook"
+          url="https://$hook.webhook.$SERVER.splitleaf.de/"
           closure=$(jq --exit-status --raw-output --arg server "$SERVER" \
             '.[] | select(.host == $server) | .expected_closure' <<< "$CLOSURE_PATHS")
           payload=$(jq --compact-output --null-input \
@@ -150,7 +150,7 @@ jobs:
         env:
           SERVER: ${{ matrix.server }}
           CLOSURE_PATHS: ${{ needs.discover-deployments.outputs.closure_paths }}
-          URL: https://${{ matrix.server }}.splitleaf.de/hooks/diff
+          URL: https://diff.webhook.${{ matrix.server }}.splitleaf.de/
         run: |
           old_closure=$(jq --exit-status --raw-output --arg server "$SERVER" \
             '.[] | select(.host == $server) | .current_closure' <<< "$CLOSURE_PATHS")
