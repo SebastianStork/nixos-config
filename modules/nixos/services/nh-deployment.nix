@@ -60,11 +60,7 @@ in
             options = [ "NOPASSWD" ];
           }
           {
-            command = "${systemClosure}/bin/switch-to-configuration switch";
-            options = [ "NOPASSWD" ];
-          }
-          {
-            command = "${systemClosure}/bin/switch-to-configuration boot";
+            command = "${systemClosure}/bin/switch-to-configuration *";
             options = [ "NOPASSWD" ];
           }
         ];
