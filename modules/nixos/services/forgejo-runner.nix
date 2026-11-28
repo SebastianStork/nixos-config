@@ -37,7 +37,6 @@ in
         hostPackages = lib.mkOptionDefault [
           pkgs.jq
           pkgs.nix
-          (pkgs.packageAtLeast "dix" "3.0.0")
         ];
       };
     };
