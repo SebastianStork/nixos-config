@@ -16,15 +16,33 @@ let
     ];
     text = ''
       current_closure=$(readlink /run/current-system)
+      profile_closure=$(readlink --canonicalize /nix/var/nix/profiles/system)
       target_closure=
       if [[ -s ${cfg.deploymentTargetFile} ]]; then
         IFS= read -r target_closure < ${cfg.deploymentTargetFile}
       fi
 
+      state=current
+      if [[ -n "$target_closure" && "$current_closure" != "$target_closure" ]]; then
+        activation_path=/run/current-system
+        if [[ "$current_closure" == "$profile_closure" ]]; then
+          activation_path=/nix/var/nix/profiles/system
+        fi
+
+        activation_time=$(date --date="$(stat --format=%y "$activation_path")" +%s%N)
+        target_time=$(date --date="$(stat --format=%y ${cfg.deploymentTargetFile})" +%s%N)
+        if (( activation_time > target_time )); then
+          state=drifted
+        else
+          state=deferred
+        fi
+      fi
+
       jq --null-input --compact-output \
         --arg current_closure "$current_closure" \
         --arg target_closure "$target_closure" \
-        '{ $current_closure, $target_closure }'
+        --arg state "$state" \
+        '{ $current_closure, $target_closure, $state }'
     '';
   };
 
