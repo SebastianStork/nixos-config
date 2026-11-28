@@ -42,7 +42,10 @@ in
       groups.${user} = { };
     };
 
-    nix.settings.allowed-users = [ user ];
+    nix.settings = {
+      allowed-users = [ user ];
+      trusted-users = [ user ];
+    };
 
     security.sudo.extraRules =
       let
