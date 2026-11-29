@@ -188,8 +188,8 @@ in
         });
     };
 
-    custom.services = {
-      caddy.virtualHosts.${cfg.domain} = {
+    custom = {
+      services.caddy.virtualHosts.${cfg.domain} = {
         inherit (cfg) port;
         allowedGroups = [
           "client"
