@@ -8,6 +8,13 @@
 let
   cfg = config.custom.services.deploy-webhook;
 
+  deploymentHookIds = [
+    "deployment-state"
+    "deploy"
+    "defer-deploy"
+    "diff"
+  ];
+
   deploymentState = pkgs.writeShellApplication {
     name = "deployment-state";
     runtimeInputs = [
@@ -219,22 +226,21 @@ in
     };
 
     custom.services.caddy.virtualHosts =
-      config.services.webhook.hooks
-      |> lib.attrValues
-      |> lib.map (hook: {
-        name = "${hook.id}.webhook.${config.networking.fqdn}";
+      deploymentHookIds
+      |> lib.map (hookId: {
+        name = "${hookId}.webhook.${config.networking.fqdn}";
         value = {
           extraConfig = ''
             handle / {
-              ${lib.optionalString (hook.id == "deployment-state") ''header Cache-Control "no-store"''}
-              rewrite * /hooks/${hook.id}
+              ${lib.optionalString (hookId == "deployment-state") ''header Cache-Control "no-store"''}
+              rewrite * /hooks/${hookId}
               reverse_proxy localhost:${lib.toString cfg.webhookPort}
             }
             handle {
               respond 404
             }
           '';
-          allowedGroups = [ "automation" ] ++ lib.optional (hook.id == "deployment-state") "agent";
+          allowedGroups = [ "automation" ] ++ lib.optional (hookId == "deployment-state") "agent";
           allowTrustedUnderlay = false;
         };
       })
