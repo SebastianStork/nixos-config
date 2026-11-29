@@ -8,12 +8,20 @@
 let
   cfg = config.custom.web-services.homelab-dashboard;
 
+  deploymentStateDomain = fqdn: "deployment-state.webhook.${fqdn}";
+
   privateSiteDomains =
     config.custom.meta.sites
     |> lib.attrValues
     |> lib.map (site: site.domain)
     |> lib.filter self.lib.isPrivateDomain
     |> lib.unique;
+
+  dashboardAccessibleDomains =
+    privateSiteDomains
+    ++ lib.optional config.custom.services.deploy-webhook.enable (
+      deploymentStateDomain config.networking.fqdn
+    );
 
   toGlanceSite = site: {
     inherit (site) title url;
@@ -106,37 +114,110 @@ let
     </a>
   '';
 
-  alertmanagerUrl = "https://${config.custom.services.alertmanager.domain}";
-
   statusBadgeWidget = {
     type = "custom-api";
     title = "nixos-config";
     title-url = nixosRepoUrl;
-    cache = "1m";
-    subrequests.alerts = {
-      url = "${alertmanagerUrl}/api/v2/alerts";
-      parameters = {
-        active = "true";
-        silenced = "false";
-        inhibited = "false";
-      };
-    };
     template = ''
-      {{ $alerts := .Subrequest "alerts" }}
-      {{ $count := len ($alerts.JSON.Array "") }}
-      <div class="flex flex-col items-start gap-10">
-        <div class="flex flex-wrap gap-10">
-          ${repositoryBadges}
-          ${workflowBadges}
-          <a class="block" href="${alertmanagerUrl}/#/alerts" target="_blank" rel="noopener noreferrer">
-            {{ if eq $count 0 }}
-              <img class="block" src="https://img.shields.io/badge/alerts-0-brightgreen" alt="No open alerts" />
-            {{ else }}
-              <img class="block" src="https://img.shields.io/badge/alerts-{{ $count }}-red" alt="{{ $count }} open alerts" />
-            {{ end }}
-          </a>
-        </div>
+      <div class="flex flex-wrap gap-10">
+        ${repositoryBadges}
+        ${workflowBadges}
       </div>
+    '';
+  };
+
+  statusHosts =
+    allHosts
+    |> lib.attrValues
+    |> lib.filter (
+      host:
+      host.config.custom.services.alertmanager.enable || host.config.custom.services.deploy-webhook.enable
+    )
+    |> lib.sort (a: b: a.config.networking.hostName < b.config.networking.hostName);
+
+  hostStatusWidget = {
+    type = "custom-api";
+    title = "Hosts";
+    cache = "1m";
+    subrequests =
+      statusHosts
+      |> lib.concatMap (
+        host:
+        let
+          hostName = host.config.networking.hostName;
+          alertmanager = host.config.custom.services.alertmanager;
+          deployWebhook = host.config.custom.services.deploy-webhook;
+        in
+        lib.optional deployWebhook.enable (
+          lib.nameValuePair "deployment-${hostName}" {
+            url = "https://${deploymentStateDomain host.config.networking.fqdn}/";
+          }
+        )
+        ++ lib.optional alertmanager.enable (
+          lib.nameValuePair "alerts-${hostName}" {
+            url = "https://${alertmanager.domain}/api/v2/alerts";
+            parameters = {
+              active = "true";
+              silenced = "false";
+              inhibited = "false";
+            };
+          }
+        )
+      )
+      |> lib.listToAttrs;
+    template = ''
+      <ul class="list list-gap-10">
+        ${
+          statusHosts
+          |> lib.map (
+            host:
+            let
+              hostName = host.config.networking.hostName;
+              alertmanager = host.config.custom.services.alertmanager;
+              deployWebhook = host.config.custom.services.deploy-webhook;
+              alertmanagerUrl = "https://${alertmanager.domain}";
+            in
+            ''
+              <li class="flex justify-between items-center gap-10">
+                <span class="color-highlight">${hostName}</span>
+                <ul class="list-horizontal-text">
+                  ${lib.optionalString deployWebhook.enable ''
+                    {{ $deployment := .Subrequest "deployment-${hostName}" }}
+                    {{ $state := $deployment.JSON.String "state" }}
+                    <li>
+                      {{ if ne $deployment.Response.StatusCode 200 }}
+                        <span class="color-subdue">Unavailable</span>
+                      {{ else if eq $state "current" }}
+                        <span class="color-positive">Current</span>
+                      {{ else if eq $state "drifted" }}
+                        <span class="color-negative">Drifted</span>
+                      {{ else if eq $state "deferred" }}
+                        <span class="color-primary">Deferred</span>
+                      {{ else }}
+                        <span class="color-subdue">Unknown</span>
+                      {{ end }}
+                    </li>
+                  ''}
+                  ${lib.optionalString alertmanager.enable ''
+                    {{ $alerts := .Subrequest "alerts-${hostName}" }}
+                    {{ $count := len ($alerts.JSON.Array "") }}
+                    <li>
+                      {{ if ne $alerts.Response.StatusCode 200 }}
+                        <span class="color-subdue">Alerts unavailable</span>
+                      {{ else if eq $count 0 }}
+                        <a class="color-positive" href="${alertmanagerUrl}/#/alerts" target="_blank" rel="noopener noreferrer">0 alerts</a>
+                      {{ else }}
+                        <a class="color-negative" href="${alertmanagerUrl}/#/alerts" target="_blank" rel="noopener noreferrer">{{ $count }} alerts</a>
+                      {{ end }}
+                    </li>
+                  ''}
+                </ul>
+              </li>
+            ''
+          )
+          |> lib.concatLines
+        }
+      </ul>
     '';
   };
 
@@ -177,7 +258,8 @@ in
   config = lib.mkMerge [
     {
       custom.services.caddy.virtualHosts =
-        privateSiteDomains
+        dashboardAccessibleDomains
+        |> lib.unique
         |> self.lib.genAttrs (_: {
           extraAllowedHosts =
             allHosts
@@ -212,7 +294,11 @@ in
               }
               {
                 size = "small";
-                widgets = [ statusBadgeWidget ] ++ dnsWidgets;
+                widgets = [
+                  statusBadgeWidget
+                  hostStatusWidget
+                ]
+                ++ dnsWidgets;
               }
             ];
           };
