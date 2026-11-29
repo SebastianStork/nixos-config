@@ -1,16 +1,15 @@
 { config, self, ... }:
 {
-  imports = [ self.nixosModules.core-profile ];
+  imports = [ self.nixosModules.server-profile ];
 
   system.stateVersion = "26.05";
 
   custom = {
     boot.loader.systemd-boot.enable = true;
-    persistence.enable = true;
     networking = {
       overlay = {
         address = "10.254.250.7";
-        role = "agent";
+        accessGroups = [ "agent" ];
       };
       underlay = {
         interface = "enp1s0";
@@ -21,18 +20,6 @@
     };
 
     services = {
-      auto-gc.onlyCleanRoots = true;
-      deploy-webhook.enable = true;
-      nightly-maintenance.enable = true;
-      peer-substituter = {
-        enable = true;
-        domain = "cache.${config.networking.fqdn}";
-      };
-      alloy = {
-        enable = true;
-        domain = "alloy.${config.networking.fqdn}";
-      };
-
       syncthing = {
         enable = true;
         inherit (config.services.hermes-agent) user group;
@@ -50,16 +37,12 @@
       };
     };
 
-    web-services = {
-      librespeed.enable = true;
-
-      calibre-server = {
-        enable = true;
-        domain = "library.${config.networking.domain}";
-        forwardAuth = true;
-        allowLocalWrite = true;
-        doBackups = true;
-      };
+    web-services.calibre-server = {
+      enable = true;
+      domain = "library.${config.networking.domain}";
+      forwardAuth = true;
+      allowLocalWrite = true;
+      doBackups = true;
     };
   };
 }
