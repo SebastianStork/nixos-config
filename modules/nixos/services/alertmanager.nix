@@ -118,7 +118,7 @@ in
         inherit (cfg) port;
         allowedGroups = [
           "client"
-          "monitoring"
+          "server"
         ];
       };
 

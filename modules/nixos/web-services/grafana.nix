@@ -109,8 +109,6 @@ in
     };
 
     custom = {
-      networking.overlay.accessGroups = [ "monitoring" ];
-
       services.caddy.virtualHosts.${cfg.domain} = {
         inherit (cfg) port;
         allowedGroups = [ "client" ];
