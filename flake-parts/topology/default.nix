@@ -112,9 +112,12 @@ in
                 |> lib.unique;
 
               applicationSites = lib.removeAttrs sites claimedSiteDomains |> lib.attrValues;
+              hostFqdn = cfg.networking.fqdn or null;
+              isPerHostDomain =
+                domain: hostFqdn != null && (domain == hostFqdn || lib.hasSuffix ".${hostFqdn}" domain);
               privateWebServices =
                 applicationSites
-                |> lib.filter (site: self.lib.isPrivateDomain site.domain)
+                |> lib.filter (site: self.lib.isPrivateDomain site.domain && !(isPerHostDomain site.domain))
                 |> lib.map (site: site.title)
                 |> lib.unique;
               publicWebServices =
