@@ -416,6 +416,24 @@ let
         $out
     '';
 
+  # Let service text shrink and wrap within the host card's fixed width.
+  hostCardRenderer =
+    let
+      original = builtins.readFile "${topologySource}/topology/renderers/svg/default.nix";
+      serviceText = ''<div tw="flex flex-col grow">
+                <h1 tw="text-lg font-bold m-0">''${service.name}</h1>'';
+      serviceInfo = ''<p tw="text-sm m-0 pr-6">'';
+      patched = builtins.replaceStrings [ serviceText serviceInfo ] [
+        (lib.replaceStrings [ "grow" ] [ "flex-1 min-w-0" ] serviceText)
+        ''<p tw="text-sm m-0 pr-3">''
+      ] original;
+    in
+    assert lib.hasInfix serviceText original && lib.hasInfix serviceInfo original;
+    (import (builtins.toFile "topology-host-card-renderer.nix" patched) {
+      config = topologyConfig;
+      inherit lib pkgs;
+    }).config.lib.renderers.svg.node.mkPreferredRender;
+
   nodeToElk =
     node:
     let
@@ -425,6 +443,8 @@ let
       render =
         if node.deviceType == "router" then
           renderCompactRouter cardNode
+        else if lib.hasAttr node.id hostPlacements then
+          hostCardRenderer cardNode
         else
           topologyConfig.lib.renderers.svg.node.mkPreferredRender cardNode;
     in
