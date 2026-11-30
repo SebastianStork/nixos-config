@@ -61,7 +61,7 @@ in
             |> lib.mapAttrs (
               _: group: {
                 inherit (group) name icon;
-                info = lib.concatStringsSep ", " group.items;
+                info = lib.concatStringsSep " · " group.items;
               }
             );
 
@@ -127,26 +127,26 @@ in
                 |> lib.unique;
 
               dns =
-                lib.optional custom.services.blocking-nameserver.enable "Private blocking nameserver"
-                ++ lib.optional custom.services.recursive-nameserver.enable "Private recursive nameserver"
-                ++ lib.optional custom.services.public-nameserver.enable "Public authoritative nameserver";
+                lib.optional custom.services.blocking-nameserver.enable "Private Blocking"
+                ++ lib.optional custom.services.recursive-nameserver.enable "Private Recursive"
+                ++ lib.optional custom.services.public-nameserver.enable "Public Authoritative";
               storage =
                 siteTitles infrastructureSiteDomains.storage
-                ++ lib.optional custom.services.file-share.enable "File share";
+                ++ lib.optional custom.services.file-share.enable "File Share";
               automation =
-                lib.optional custom.services.forgejo-runner.enable "Forgejo runner"
+                lib.optional custom.services.forgejo-runner.enable "Forgejo Runner"
                 ++ lib.optional custom.services.renovate.enable "Renovate";
               syncthing = lib.optional custom.services.syncthing.enable (
                 if custom.services.syncthing.isServer then
-                  "Synchronization server"
+                  "Synchronization Server"
                 else
-                  "Client state synchronization"
+                  "Client State Synchronization"
               );
               nebulaRoles =
                 lib.optional net.overlay.isLighthouse "Lighthouse"
                 ++ lib.optional net.overlay.isLighthouse "Relay"
-                ++ lib.optional net.overlay.isExitNode "Exit node";
-              hermes = lib.optional (cfg.services.hermes-agent.enable or false) "Remote AI agent";
+                ++ lib.optional net.overlay.isExitNode "Exit Node";
+              hermes = lib.optional (cfg.services.hermes-agent.enable or false) "Remote AI Agent";
 
               services = mkServices {
                 monitoring = {

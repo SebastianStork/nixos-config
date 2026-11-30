@@ -255,7 +255,7 @@ let
           if interface.addresses == [ ] then
             interface.id
           else
-            "${interface.id}: ${lib.concatStringsSep ", " interface.addresses}";
+            "${interface.id}: ${lib.concatStringsSep " · " interface.addresses}";
       in
       {
         summary = mkLabel summary 0.9 networkStyle;
