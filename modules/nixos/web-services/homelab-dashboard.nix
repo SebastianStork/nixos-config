@@ -69,7 +69,9 @@ let
       }
     );
 
-  nixosRepoUrl = "https://codeberg.org/SebastianStork/nixos-config";
+  nixosRepo = "SebastianStork/nixos-config";
+  nixosRepoUrl = "https://codeberg.org/${nixosRepo}";
+  nixosRepoApiUrl = "https://codeberg.org/api/v1/repos/${nixosRepo}";
 
   workflowFiles =
     "${self}/.forgejo/workflows"
@@ -78,51 +80,70 @@ let
     |> lib.filter (file: file |> lib.hasSuffix ".yml")
     |> lib.filter (file: !(file |> lib.hasPrefix "_"));
 
-  mkWorkflowBadge =
-    workflowFile:
-    let
-      workflowName = workflowFile |> lib.removeSuffix ".yml";
-      workflowBadge = "${nixosRepoUrl}/badges/workflows/${workflowFile}/badge.svg?label=${workflowName}";
-      workflowLink = "${nixosRepoUrl}/actions?workflow=${workflowFile}";
-    in
-    ''
-      <a class="block" href="${workflowLink}" target="_blank" rel="noopener noreferrer">
-        <img
-          class="block"
-          src="${workflowBadge}"
-          alt="${workflowName} workflow status"
-        />
+  repoStatusRow = label: url: status: ''
+    <li>
+      <a class="flex justify-between items-center gap-10" href="${url}" target="_blank" rel="noopener noreferrer">
+        <span class="color-highlight">${label}</span>
+        ${status}
       </a>
-    '';
-
-  workflowBadges = workflowFiles |> lib.map mkWorkflowBadge |> lib.concatLines;
-
-  repositoryBadges = ''
-    <a class="block" href="${nixosRepoUrl}/issues" target="_blank" rel="noopener noreferrer">
-      <img
-        class="block"
-        src="${nixosRepoUrl}/badges/issues/open.svg?label=issues"
-        alt="Open issues"
-      />
-    </a>
-    <a class="block" href="${nixosRepoUrl}/pulls" target="_blank" rel="noopener noreferrer">
-      <img
-        class="block"
-        src="${nixosRepoUrl}/badges/pulls/open.svg?label=pull requests"
-        alt="Open pull requests"
-      />
-    </a>
+    </li>
   '';
 
-  statusBadgeWidget = {
+  repoCount = field: ''
+    {{ if and (eq .Response.StatusCode 200) (.JSON.Exists "${field}") }}
+      {{ $count := .JSON.Int "${field}" }}
+      <span class="{{ if eq $count 0 }}color-positive{{ else }}color-primary{{ end }}">{{ $count }} open</span>
+    {{ else }}
+      <span class="color-subdue">Unavailable</span>
+    {{ end }}
+  '';
+
+  workflowStatusRow =
+    workflowFile:
+    repoStatusRow (lib.removeSuffix ".yml" workflowFile)
+      "${nixosRepoUrl}/actions?workflow=${workflowFile}"
+      ''
+        {{ $runs := .Subrequest "${workflowFile}" }}
+        {{ $status := $runs.JSON.String "workflow_runs.0.status" }}
+        {{ if or (ne $runs.Response.StatusCode 200) (not ($runs.JSON.Exists "workflow_runs")) }}
+          <span class="color-subdue">Unavailable</span>
+        {{ else if eq $status "success" }}
+          <span class="color-positive">Success</span>
+        {{ else if eq $status "failure" }}
+          <span class="color-negative">Failure</span>
+        {{ else if eq $status "running" }}
+          <span class="color-primary">Running</span>
+        {{ else if eq $status "waiting" }}
+          <span class="color-primary">Waiting</span>
+        {{ else if eq $status "" }}
+          <span class="color-subdue">No runs</span>
+        {{ else }}
+          <span class="color-subdue">{{ $status }}</span>
+        {{ end }}
+      '';
+
+  repoStatusWidget = {
     type = "custom-api";
     title = "nixos-config";
     title-url = nixosRepoUrl;
+    cache = "5m";
+    url = nixosRepoApiUrl;
+    skip-json-validation = true;
+    subrequests = lib.genAttrs workflowFiles (workflowFile: {
+      url = "${nixosRepoApiUrl}/actions/runs";
+      parameters = {
+        limit = "1";
+        page = "1";
+        workflow_id = workflowFile;
+      };
+      skip-json-validation = true;
+    });
     template = ''
-      <div class="flex flex-wrap gap-10">
-        ${repositoryBadges}
-        ${workflowBadges}
-      </div>
+      <ul class="list list-gap-10">
+        ${repoStatusRow "Issues" "${nixosRepoUrl}/issues" (repoCount "open_issues_count")}
+        ${repoStatusRow "Pull requests" "${nixosRepoUrl}/pulls" (repoCount "open_pr_counter")}
+        ${workflowFiles |> lib.map workflowStatusRow |> lib.concatLines}
+      </ul>
     '';
   };
 
@@ -180,7 +201,7 @@ let
             ''
               <li class="flex justify-between items-center gap-10">
                 <span class="color-highlight">${hostName}</span>
-                <ul class="list-horizontal-text">
+                <ul class="list flex flex-wrap items-center gap-5">
                   ${lib.optionalString deployWebhook.enable ''
                     {{ $deployment := .Subrequest "deployment-${hostName}" }}
                     {{ $state := $deployment.JSON.String "state" }}
@@ -201,7 +222,10 @@ let
                   ${lib.optionalString alertmanager.enable ''
                     {{ $alerts := .Subrequest "alerts-${hostName}" }}
                     {{ $count := len ($alerts.JSON.Array "") }}
-                    <li>
+                    <li class="flex items-center gap-5">
+                      ${lib.optionalString deployWebhook.enable ''
+                        <span class="color-subdue" aria-hidden="true">·</span>
+                      ''}
                       {{ if ne $alerts.Response.StatusCode 200 }}
                         <span class="color-subdue">Alerts unavailable</span>
                       {{ else if eq $count 0 }}
@@ -295,7 +319,7 @@ in
               {
                 size = "small";
                 widgets = [
-                  statusBadgeWidget
+                  repoStatusWidget
                   hostStatusWidget
                 ]
                 ++ dnsWidgets;
