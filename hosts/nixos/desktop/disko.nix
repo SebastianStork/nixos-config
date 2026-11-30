@@ -24,11 +24,7 @@
               settings = {
                 allowDiscards = true;
                 bypassWorkqueues = true;
-                keyFile = "/dev/disk/by-id/usb-SCSI_DISK-0:0";
-                keyFileSize = 512;
-                keyFileTimeout = 5;
               };
-              additionalKeyFiles = [ "/tmp/secret.key" ];
               content = {
                 type = "lvm_pv";
                 vg = "pool";

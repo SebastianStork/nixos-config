@@ -25,7 +25,6 @@
                 allowDiscards = true;
                 bypassWorkqueues = true;
               };
-              passwordFile = "/tmp/secret.key";
               content = {
                 type = "lvm_pv";
                 vg = "pool";
