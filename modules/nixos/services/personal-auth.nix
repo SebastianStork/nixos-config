@@ -7,7 +7,7 @@
   ...
 }:
 let
-  cfg = config.custom.services.private-auth;
+  cfg = config.custom.services.personal-auth;
   instance = config.services.authelia.instances.main;
   dataDir = "/var/lib/authelia-main";
 
@@ -15,11 +15,12 @@ let
     allHosts
     |> lib.attrValues
     |> lib.concatMap (
-      host: (self.lib.uncheckedHostConfig host).custom.services.private-auth.oidcClients |> lib.attrValues
+      host:
+      (self.lib.uncheckedHostConfig host).custom.services.personal-auth.oidcClients |> lib.attrValues
     );
 in
 {
-  options.custom.services.private-auth = {
+  options.custom.services.personal-auth = {
     enable = lib.mkEnableOption "";
     domain = lib.mkOption {
       type = lib.types.nonEmptyStr;
@@ -67,7 +68,7 @@ in
   config = lib.mkMerge [
     {
       custom.networking.overlay.accessGroups = lib.mkIf (cfg.oidcClients != { }) [
-        "private-auth-client"
+        "personal-auth-client"
       ];
     }
 
@@ -77,23 +78,23 @@ in
           assertions = [
             {
               assertion = self.lib.isPrivateDomain cfg.domain;
-              message = self.lib.mkInvalidConfigMessage "Private authentication service" "domain must be private";
+              message = self.lib.mkInvalidConfigMessage "Personal authentication service" "domain must be private";
             }
             {
               assertion =
                 lib.length (oidcClients |> lib.map (client: client.clientId) |> lib.unique)
                 == lib.length oidcClients;
-              message = self.lib.mkInvalidConfigMessage "Private authentication service" "OIDC client IDs must be unique";
+              message = self.lib.mkInvalidConfigMessage "Personal authentication service" "OIDC client IDs must be unique";
             }
           ];
 
           sops = {
             secrets = {
-              "private-auth/storage-encryption-key" = {
+              "personal-auth/storage-encryption-key" = {
                 owner = instance.user;
                 restartUnits = [ "authelia-main.service" ];
               };
-              "private-auth/password-hash".restartUnits = [ "authelia-main.service" ];
+              "personal-auth/password-hash".restartUnits = [ "authelia-main.service" ];
             };
 
             templates."authelia-users.yml" = {
@@ -104,7 +105,7 @@ in
                   users.${cfg.user.name} = {
                     disabled = false;
                     displayname = cfg.user.displayName;
-                    password = config.sops.placeholder."private-auth/password-hash";
+                    password = config.sops.placeholder."personal-auth/password-hash";
                     inherit (cfg.user) email;
                   };
                 }
@@ -116,7 +117,7 @@ in
             enable = true;
             secrets = {
               manual = true;
-              storageEncryptionKeyFile = config.sops.secrets."private-auth/storage-encryption-key".path;
+              storageEncryptionKeyFile = config.sops.secrets."personal-auth/storage-encryption-key".path;
             };
             settings = {
               server.address = "tcp://127.0.0.1:${lib.toString cfg.port}/";
@@ -155,14 +156,14 @@ in
               '';
               allowedGroups = [
                 "client"
-                "private-auth-client"
+                "personal-auth-client"
               ];
             };
 
             persistence.directories = [ dataDir ];
 
             meta.sites.${cfg.domain} = {
-              title = "Private Auth";
+              title = "Personal Auth";
               icon = "authelia";
             };
           };
@@ -170,11 +171,11 @@ in
 
         (lib.mkIf (oidcClients != [ ]) {
           sops.secrets = {
-            "private-auth/oidc-hmac-secret" = {
+            "personal-auth/oidc-hmac-secret" = {
               owner = instance.user;
               restartUnits = [ "authelia-main.service" ];
             };
-            "private-auth/oidc-issuer-private-key" = {
+            "personal-auth/oidc-issuer-private-key" = {
               owner = instance.user;
               restartUnits = [ "authelia-main.service" ];
             };
@@ -184,7 +185,7 @@ in
             |> lib.filter (client: !client.public)
             |> lib.map (
               client:
-              lib.nameValuePair "private-auth/oidc-clients/${client.clientId}/client-secret-hash" {
+              lib.nameValuePair "personal-auth/oidc-clients/${client.clientId}/client-secret-hash" {
                 owner = instance.user;
                 restartUnits = [ "authelia-main.service" ];
               }
@@ -194,8 +195,8 @@ in
 
           services.authelia.instances.main = {
             secrets = {
-              oidcHmacSecretFile = config.sops.secrets."private-auth/oidc-hmac-secret".path;
-              oidcIssuerPrivateKeyFile = config.sops.secrets."private-auth/oidc-issuer-private-key".path;
+              oidcHmacSecretFile = config.sops.secrets."personal-auth/oidc-hmac-secret".path;
+              oidcIssuerPrivateKeyFile = config.sops.secrets."personal-auth/oidc-issuer-private-key".path;
             };
             settings.identity_providers.oidc.clients =
               oidcClients
@@ -224,7 +225,7 @@ in
                     {
                       token_endpoint_auth_method = "client_secret_basic";
                       client_secret = ''{{ secret "${
-                        config.sops.secrets."private-auth/oidc-clients/${client.clientId}/client-secret-hash".path
+                        config.sops.secrets."personal-auth/oidc-clients/${client.clientId}/client-secret-hash".path
                       }" }}'';
                     }
                 )

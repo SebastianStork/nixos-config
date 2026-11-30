@@ -31,10 +31,10 @@ in
         default =
           allHosts
           |> lib.attrValues
-          |> lib.map (host: (self.lib.uncheckedHostConfig host).custom.services.private-auth)
-          |> lib.filter (privateAuth: privateAuth.enable)
-          |> lib.map (privateAuth: "https://${privateAuth.domain}")
-          |> self.lib.exactlyOne "enabled private auth instance";
+          |> lib.map (host: (self.lib.uncheckedHostConfig host).custom.services.personal-auth)
+          |> lib.filter (personalAuth: personalAuth.enable)
+          |> lib.map (personalAuth: "https://${personalAuth.domain}")
+          |> self.lib.exactlyOne "enabled personal auth instance";
       };
     };
     integrations = {
@@ -264,7 +264,7 @@ in
               allowedGroups = [ "client" ];
             };
 
-            private-auth.oidcClients.hermes = {
+            personal-auth.oidcClients.hermes = {
               clientName = "Hermes";
               public = true;
               redirectUris = [ "https://${cfg.webapp.domain}/auth/callback" ];

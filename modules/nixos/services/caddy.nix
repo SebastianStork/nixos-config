@@ -25,8 +25,8 @@ let
     |> self.lib.atMostOne "enabled `${service}` instance";
 
   forwardAuthBackends = {
-    private = {
-      domain = cfg.forwardAuth.privateDomain;
+    personal = {
+      domain = cfg.forwardAuth.personalDomain;
       uri = "/api/authz/forward-auth";
     };
     university = {
@@ -148,9 +148,9 @@ in
       default = 49514;
     };
     forwardAuth = {
-      privateDomain = lib.mkOption {
+      personalDomain = lib.mkOption {
         type = lib.types.nullOr lib.types.nonEmptyStr;
-        default = getAuthDomain "private-auth";
+        default = getAuthDomain "personal-auth";
       };
       universityDomain = lib.mkOption {
         type = lib.types.nullOr lib.types.nonEmptyStr;
@@ -194,10 +194,10 @@ in
                 enable = lib.mkEnableOption "";
                 backend = lib.mkOption {
                   type = lib.types.enum [
-                    "private"
+                    "personal"
                     "university"
                   ];
-                  default = if self.lib.isPrivateDomain config.domain then "private" else "university";
+                  default = if self.lib.isPrivateDomain config.domain then "personal" else "university";
                 };
                 bypassPaths = lib.mkOption {
                   type = lib.types.listOf lib.types.nonEmptyStr;
@@ -252,10 +252,11 @@ in
         custom = {
           networking.overlay.accessGroups =
             let
-              usesPrivateAuth =
-                virtualHosts |> lib.any (vHost: vHost.forwardAuth.enable && vHost.forwardAuth.backend == "private");
+              usesPersonalAuth =
+                virtualHosts
+                |> lib.any (vHost: vHost.forwardAuth.enable && vHost.forwardAuth.backend == "personal");
             in
-            lib.mkIf usesPrivateAuth [ "private-auth-client" ];
+            lib.mkIf usesPersonalAuth [ "personal-auth-client" ];
 
           persistence.directories = [ "/var/lib/caddy" ];
         };

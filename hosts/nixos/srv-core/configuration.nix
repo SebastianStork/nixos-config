@@ -35,7 +35,7 @@
         serveAuthoritatively = true;
       };
 
-      private-auth = {
+      personal-auth = {
         enable = true;
         domain = "auth.${config.networking.domain}";
         user = {

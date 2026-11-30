@@ -29,10 +29,10 @@ in
         default =
           allHosts
           |> lib.attrValues
-          |> lib.map (host: (self.lib.uncheckedHostConfig host).custom.services.private-auth)
-          |> lib.filter (privateAuth: privateAuth.enable)
-          |> lib.map (privateAuth: privateAuth.domain)
-          |> self.lib.exactlyOne "enabled private auth instance";
+          |> lib.map (host: (self.lib.uncheckedHostConfig host).custom.services.personal-auth)
+          |> lib.filter (personalAuth: personalAuth.enable)
+          |> lib.map (personalAuth: personalAuth.domain)
+          |> self.lib.exactlyOne "enabled personal auth instance";
       };
     };
   };
@@ -79,7 +79,7 @@ in
 
     custom = {
       services = {
-        private-auth.oidcClients.actualbudget = lib.mkIf cfg.oidc.enable {
+        personal-auth.oidcClients.actualbudget = lib.mkIf cfg.oidc.enable {
           clientName = "Actual Budget";
           redirectUris = [ "https://${cfg.domain}/openid/callback" ];
         };
