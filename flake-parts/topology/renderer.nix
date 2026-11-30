@@ -420,10 +420,9 @@ let
   hostCardRenderer =
     let
       original = builtins.readFile "${topologySource}/topology/renderers/svg/default.nix";
-      serviceText = ''
-        <div tw="flex flex-col grow">
-          <h1 tw="text-lg font-bold m-0">''${service.name}</h1>
-      '';
+      serviceTextPattern = ''(<div tw="flex flex-col grow">[[:space:]]+<h1 tw="text-lg font-bold m-0">[$][{]service[.]name[}]</h1>)'';
+      serviceTextMatch = lib.findFirst builtins.isList null (builtins.split serviceTextPattern original);
+      serviceText = lib.head serviceTextMatch;
       serviceInfo = ''<p tw="text-sm m-0 pr-6">'';
       patched =
         builtins.replaceStrings
@@ -434,7 +433,7 @@ let
           ]
           original;
     in
-    assert lib.hasInfix serviceText original && lib.hasInfix serviceInfo original;
+    assert serviceTextMatch != null && lib.hasInfix serviceInfo original;
     (import (builtins.toFile "topology-host-card-renderer.nix" patched) {
       config = topologyConfig;
       inherit lib pkgs;
