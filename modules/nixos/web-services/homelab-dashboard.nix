@@ -126,7 +126,7 @@ let
     type = "custom-api";
     title = "nixos-config";
     title-url = nixosRepoUrl;
-    cache = "5m";
+    cache = "1m";
     url = nixosRepoApiUrl;
     skip-json-validation = true;
     subrequests = lib.genAttrs workflowFiles (workflowFile: {
