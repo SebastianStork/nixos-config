@@ -2,6 +2,8 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
   "semanticCommits": "disabled",
+  "platformAutomerge": false,
+  "automergeSchedule": ["* 0 * * *"],
   "enabledManagers": ["nix", "custom.regex"],
   "nix": {
     "enabled": true
