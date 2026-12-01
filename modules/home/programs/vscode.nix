@@ -19,7 +19,7 @@
             vscode-extensions =
               inputs.vscode-extensions.extensions.${pkgs.stdenv.hostPlatform.system}.forVSCodeVersion
                 config.programs.vscode.package.version;
-            inherit (vscode-extensions) open-vsx;
+            inherit (vscode-extensions) open-vsx vscode-marketplace;
 
           in
           [
@@ -32,6 +32,7 @@
             open-vsx.golang.go
             open-vsx.ms-python.python
             open-vsx.llvm-vs-code-extensions.vscode-clangd
+            vscode-marketplace.roclang.roc
             #open-vsx.rust-lang.rust-analyzer
             #open-vsx.dart-code.flutter
           ];
