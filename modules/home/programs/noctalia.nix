@@ -1,7 +1,6 @@
 {
   config,
   osConfig,
-  inputs,
   self,
   pkgs-unstable,
   lib,
@@ -12,8 +11,6 @@ let
   cfg = config.custom.programs.noctalia;
 in
 {
-  imports = [ "${inputs.home-manager-unstable}/modules/programs/noctalia/default.nix" ];
-
   options.custom.programs.noctalia = {
     enable = lib.mkEnableOption "";
     calendar = {

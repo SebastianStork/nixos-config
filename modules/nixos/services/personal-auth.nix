@@ -90,10 +90,7 @@ in
 
           sops = {
             secrets = {
-              "personal-auth/storage-encryption-key" = {
-                owner = instance.user;
-                restartUnits = [ "authelia-main.service" ];
-              };
+              "personal-auth/storage-encryption-key".restartUnits = [ "authelia-main.service" ];
               "personal-auth/password-hash".restartUnits = [ "authelia-main.service" ];
             };
 

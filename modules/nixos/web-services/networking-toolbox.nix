@@ -17,7 +17,7 @@ in
 
   config = lib.mkIf cfg.enable {
     virtualisation.oci-containers.containers.networking-toolbox = {
-      image = "lissy93/networking-toolbox";
+      image = "docker.io/lissy93/networking-toolbox:latest";
       ports = [ "127.0.0.1:${lib.toString cfg.port}:3000" ];
       pull = "newer";
     };

@@ -1,13 +1,10 @@
 {
   config,
-  inputs,
   lib,
   pkgs-unstable,
   ...
 }:
 {
-  imports = [ "${inputs.home-manager-unstable}/modules/programs/pi-coding-agent.nix" ];
-
   options.custom.programs.pi-coding-agent.enable = lib.mkEnableOption "";
 
   config = lib.mkIf config.custom.programs.pi-coding-agent.enable {

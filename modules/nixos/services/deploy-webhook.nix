@@ -108,7 +108,7 @@ let
 
   diff = pkgs.writeShellApplication {
     name = "diff-closures";
-    runtimeInputs = [ (pkgs.packageAtLeast "dix" "3.0.0") ];
+    runtimeInputs = [ pkgs.dix ];
     text = ''
       dix diff "$1" /run/current-system
     '';

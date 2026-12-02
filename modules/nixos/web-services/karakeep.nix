@@ -1,9 +1,4 @@
-{
-  config,
-  lib,
-  pkgs,
-  ...
-}:
+{ config, lib, ... }:
 let
   cfg = config.custom.web-services.karakeep;
   dataDir = "/var/lib/karakeep";
@@ -34,7 +29,6 @@ in
 
     services.karakeep = {
       enable = true;
-      package = pkgs.packageAtLeast "karakeep" "0.34.0"; # See https://github.com/karakeep-app/karakeep/issues/2989
       environmentFile = config.sops.templates."karakeep.env".path;
       extraEnvironment = {
         PORT = lib.toString cfg.port;

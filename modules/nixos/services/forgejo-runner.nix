@@ -14,26 +14,32 @@ in
       type = lib.types.nonEmptyStr;
       default = "";
     };
+    runnerUuid = lib.mkOption {
+      type = lib.types.nonEmptyStr;
+      description = "";
+    };
     maxConcurrentJobs = lib.mkOption {
       type = lib.types.int;
     };
   };
 
   config = lib.mkIf cfg.enable {
-    sops = {
-      secrets."forgejo-runner/token" = { };
-      templates."forgejo-runner.env".content = "TOKEN=${config.sops.placeholder."forgejo-runner/token"}";
-    };
+    sops.secrets."forgejo-runner/token" = { };
 
-    services.gitea-actions-runner = {
-      package = pkgs.forgejo-runner;
+    services.forgejo-runner = {
       instances.default = {
         enable = true;
-        name = config.networking.hostName;
-        url = cfg.forgejoUrl;
-        tokenFile = config.sops.templates."forgejo-runner.env".path;
-        settings.runner.capacity = cfg.maxConcurrentJobs;
-        labels = [ "nixos:host" ];
+        secrets.server.connections.default.token_url = config.sops.secrets."forgejo-runner/token".path;
+        settings = {
+          server.connections.default = {
+            url = cfg.forgejoUrl;
+            uuid = cfg.runnerUuid;
+          };
+          runner = {
+            capacity = cfg.maxConcurrentJobs;
+            labels = [ "nixos:host" ];
+          };
+        };
         hostPackages = lib.mkOptionDefault [
           pkgs.jq
           pkgs.nix
@@ -41,18 +47,18 @@ in
       };
     };
 
-    systemd.services.gitea-runner-default = {
+    systemd.services.forgejo-runner-default = {
       restartIfChanged = false;
       preStart = ''mkdir -p "$HOME/tmp"'';
       postStop = ''rm -rf "$HOME/tmp"'';
     };
 
-    nix.settings.allowed-users = [ config.systemd.services.gitea-runner-default.serviceConfig.User ];
+    nix.settings.allowed-users = [ "forgejo-runner-default" ];
 
     custom = {
       networking.overlay.accessGroups = [ "automation" ];
 
-      persistence.directories = [ "/var/lib/private/gitea-runner" ];
+      persistence.directories = [ "/var/lib/private/forgejo-runner" ];
     };
   };
 }

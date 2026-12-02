@@ -24,6 +24,7 @@
       forgejo-runner = {
         enable = true;
         forgejoUrl = "https://codeberg.org";
+        runnerUuid = "78555543-6184-4597-9d83-265d2e2c3400";
         maxConcurrentJobs = 4;
       };
     };

@@ -44,7 +44,10 @@
         '';
       };
 
-      fzf.enable = true;
+      fzf = {
+        enable = true;
+        historyWidget.zsh.command = "";
+      };
     };
   };
 }

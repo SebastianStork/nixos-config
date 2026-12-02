@@ -29,7 +29,6 @@ in
 
     services.renovate = {
       enable = true;
-      package = pkgs.packageAtLeast "renovate" "44.181.0"; # See https://github.com/renovatebot/renovate/pull/47076
       schedule = "*:0/10";
       credentials.RENOVATE_TOKEN = config.sops.secrets."renovate/token".path;
       runtimePackages = [ pkgs.nix ];

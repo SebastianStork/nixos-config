@@ -49,10 +49,9 @@ in
         enable = true;
         mutableSettings = false;
 
-        host = "127.0.0.1";
-        inherit (cfg.gui) port;
-
         settings = {
+          http.address = "127.0.0.1:${lib.toString cfg.gui.port}";
+
           dns = {
             bind_hosts = [
               netCfg.overlay.address

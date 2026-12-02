@@ -32,7 +32,7 @@ in
             "--sessions '${sessionData}/share/wayland-sessions:${sessionData}/share/xsessions'"
           ];
         initial_session = lib.mkIf (cfg.autoLogin && config.custom.desktop.hyprland.enable) {
-          command = lib.getExe' pkgs.hyprland "start-hyprland";
+          command = lib.getExe' config.programs.hyprland.package "start-hyprland";
           user = "seb";
         };
       };

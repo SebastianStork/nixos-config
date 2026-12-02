@@ -78,6 +78,7 @@ in
         platformTheme.name = "adwaita";
       };
       home.pointerCursor = {
+        enable = true;
         gtk.enable = true;
         name = "Future-cursors";
         size = 32;

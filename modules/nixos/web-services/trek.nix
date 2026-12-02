@@ -27,7 +27,7 @@ in
     };
 
     virtualisation.oci-containers.containers.trek = {
-      image = "mauriceboe/trek:4";
+      image = "docker.io/mauriceboe/trek:4";
       ports = [ "127.0.0.1:${lib.toString cfg.port}:3000" ];
       volumes = [
         "${dataDir}/data:/app/data"

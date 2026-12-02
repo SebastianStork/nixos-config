@@ -30,6 +30,7 @@
       forgejo-runner = {
         enable = true;
         forgejoUrl = "https://codeberg.org";
+        runnerUuid = "848c183e-6f27-40cc-9088-a47bacab737c";
         maxConcurrentJobs = 2;
       };
 
