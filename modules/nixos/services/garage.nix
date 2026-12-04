@@ -51,7 +51,10 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    sops.secrets."garage/rpc-secret".owner = config.users.users.garage.name;
+    sops.secrets = {
+      "garage/rpc-secret".owner = config.users.users.garage.name;
+      "garage/admin-token".owner = config.users.users.garage.name;
+    };
 
     services.garage = {
       enable = true;
@@ -75,7 +78,10 @@ in
           root_domain = ".${cfg.web.domain}";
         };
 
-        admin.api_bind_addr = "127.0.0.1:${lib.toString cfg.admin.port}";
+        admin = {
+          api_bind_addr = "127.0.0.1:${lib.toString cfg.admin.port}";
+          admin_token_file = config.sops.secrets."garage/admin-token".path;
+        };
       };
     };
 
@@ -118,7 +124,6 @@ in
       meta.sites."${cfg.admin.domain}" = {
         title = "Garage";
         icon = "garage";
-        path = "/health";
       };
     };
   };
