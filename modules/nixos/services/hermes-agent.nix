@@ -282,8 +282,8 @@ in
       (lib.mkIf config.custom.web-services.calibre-server.enable (
         let
           camoufoxRelease = {
-            version = "v159.0-beta.43";
-            hash = "9315ff337b730b697a17298b37575945036a2607b888759e900bc31f7f910cb2";
+            version = "v159.0-beta.44";
+            hash = "2fb6566b9a4b6ad649d5e0dd800b83b658180ba36ff5e2bef86a28783763a727";
           };
           camoufoxLibraries = [
             pkgs.alsa-lib
