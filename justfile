@@ -29,7 +29,7 @@ repl host='$(hostname)':
 
 [group('rebuild')]
 rebuild mode:
-    nh os {{ mode }} --show-activation-logs .
+    nh os {{ mode }} .
 
 [group('rebuild')]
 switch:
@@ -48,9 +48,17 @@ reboot:
     just boot && reboot
 
 [group('remote')]
-deploy +hosts:
+deploy +hosts: (_deploy 'test' hosts)
+
+[group('remote')]
+deploy-switch +hosts: (_deploy 'switch' hosts)
+
+[group('remote')]
+deploy-boot +hosts: (_deploy 'boot' hosts)
+
+_deploy mode +hosts:
     for host in {{ hosts }}; do \
-        nh os test . --hostname=$host --target-host=deploy@$host --elevation-strategy=passwordless; \
+        nh os {{ mode }} . --hostname=$host --target-host=deploy@$host --elevation-strategy=passwordless; \
     done
 
 [group('remote')]
