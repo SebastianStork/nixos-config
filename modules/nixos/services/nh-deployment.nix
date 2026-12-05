@@ -49,21 +49,28 @@ in
 
     security.sudo.extraRules =
       let
-        systemClosure = "/nix/store/*-nixos-system-${config.networking.hostName}-*";
+        closureRegex = "/nix/store/[0123456789abcdfghijklmnpqrsvwxyz]{32}-nixos-system-${lib.escapeRegex config.networking.hostName}-[A-Za-z0-9._+-]+";
+        systemdRunArgs = "-E LOCALE_ARCHIVE -E NIXOS_INSTALL_BOOTLOADER -E NIXOS_NO_CHECK --collect --no-ask-password --quiet '--service-type=exec' '--unit=nixos-rebuild-switch-to-configuration' --wait --verbose '--output=cat'";
+        activationRule = action: {
+          command = "/run/current-system/sw/bin/sh ^-c if test -d /run/systemd/system; then systemd-run ${systemdRunArgs} ${closureRegex}/bin/switch-to-configuration ${action}; else ${closureRegex}/bin/switch-to-configuration ${action}; fi$";
+          options = [ "NOPASSWD" ];
+        };
+        actions = [
+          "test"
+          "switch"
+          "boot"
+        ];
       in
       lib.singleton {
         users = [ user ];
         runAs = "root";
         commands = [
           {
-            command = "/run/current-system/sw/bin/nix build --no-link --profile /nix/var/nix/profiles/system ${systemClosure}";
+            command = "/run/current-system/sw/bin/nix-env ^--profile /nix/var/nix/profiles/system --set ${closureRegex}$";
             options = [ "NOPASSWD" ];
           }
-          {
-            command = "${systemClosure}/bin/switch-to-configuration *";
-            options = [ "NOPASSWD" ];
-          }
-        ];
+        ]
+        ++ (actions |> lib.map activationRule);
       };
   };
 }
