@@ -9,10 +9,15 @@ testDir:
   node.specialArgs = { inherit inputs self; };
 
   defaults =
-    { config, containers, ... }:
+    {
+      config,
+      containers,
+      nodes,
+      ...
+    }:
     {
       imports = [ self.nixosModules.default ];
-      _module.args.allHosts = containers |> lib.mapAttrs (_: container: { config = container; });
+      _module.args.allHosts = (containers // nodes) |> lib.mapAttrs (_: config: { inherit config; });
 
       users = {
         mutableUsers = false;
