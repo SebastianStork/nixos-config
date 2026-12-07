@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  pkgs,
   self,
   allHosts,
   ...
@@ -17,6 +18,8 @@ in
       assertion = config.custom.services.sshd.enable;
       message = self.lib.mkInvalidConfigMessage "nh deployment" "the SSH service must be enabled";
     };
+
+    environment.systemPackages = [ pkgs.dix ];
 
     custom.services.sshd.additionalAllowedUsers = [ user ];
 
