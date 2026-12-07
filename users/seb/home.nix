@@ -50,6 +50,7 @@
       git.enable = true;
       firefox.enable = true;
       vscode.enable = true;
+      zed-editor.enable = true;
       discord.enable = true;
       spotify.enable = true;
       libreoffice.enable = true;
@@ -63,7 +64,6 @@
 
   home.packages = [
     pkgs.fastfetch
-    pkgs.zed-editor
     pkgs.vlc
     pkgs.anki
     pkgs.corefonts
