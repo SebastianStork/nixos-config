@@ -63,10 +63,9 @@
 
   home.packages = [
     pkgs.fastfetch
-
+    pkgs.zed-editor
     pkgs.vlc
     pkgs.anki
-
     pkgs.corefonts
   ];
 }
