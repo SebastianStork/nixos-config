@@ -156,6 +156,21 @@ in
                   };
                 }
                 {
+                  alert = "RootTmpfsLowHeadroom";
+                  expr = ''
+                    node_filesystem_avail_bytes{job="node", mountpoint="/", fstype="tmpfs"}
+                      < node_filesystem_size_bytes{job="node", mountpoint="/", fstype="tmpfs"} * 0.25
+                    or node_filesystem_avail_bytes{job="node", mountpoint="/", fstype="tmpfs"} < 512 * 1024 * 1024
+                  '';
+                  for = "5m";
+                  annotations = {
+                    summary = "Root tmpfs on {{ $labels.instance }} is low on space";
+                    summary_resolved = "Root tmpfs on {{ $labels.instance }} is no longer low on space";
+                    description = "Only {{ humanize1024 $value }}B available on /. Run `sudo du -xhd1 /` on {{ $labels.instance }} to identify large directories on the root filesystem.";
+                    description_resolved = "Available space on / is at least 25% and at least 512 MiB.";
+                  };
+                }
+                {
                   alert = "PersistVolumeNearlyFull";
                   expr = ''100 * (1 - node_filesystem_avail_bytes{job="node", mountpoint="/persist"} / node_filesystem_size_bytes{job="node", mountpoint="/persist"}) > 90'';
                   for = "10m";
