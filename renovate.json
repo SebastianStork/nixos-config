@@ -3,7 +3,7 @@
   "extends": ["config:recommended"],
   "semanticCommits": "disabled",
   "platformAutomerge": false,
-  "automergeSchedule": ["* 0 * * *"],
+  "automergeSchedule": ["* 0-1 * * *"],
   "enabledManagers": ["nix", "custom.regex"],
   "nix": {
     "enabled": true
