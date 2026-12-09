@@ -120,6 +120,13 @@ in
         services.hermes-agent = {
           enable = true;
           addToSystemPackages = true;
+          package =
+            let
+              upstream = inputs.hermes-agent.packages.${pkgs.stdenv.hostPlatform.system}.default;
+            in
+            # Untagged builds have no release version. Hermes treats "unknown" as inconclusive,
+            # but interprets upstream's "0.0.0" placeholder as too old for version-gated plugins.
+            if upstream.version == "0.0.0" then upstream.override { version = "unknown"; } else upstream;
           extraPackages = [
             pkgs.tirith
             pkgs.jq
