@@ -8,7 +8,13 @@ let
   cfg = config.custom.services.nixos-reconcile;
 in
 {
-  options.custom.services.nixos-reconcile.enable = lib.mkEnableOption "";
+  options.custom.services.nixos-reconcile = {
+    enable = lib.mkEnableOption "";
+    rebootOnUnitChange = lib.mkOption {
+      type = lib.types.listOf lib.types.nonEmptyStr;
+      default = [ ];
+    };
+  };
 
   config = lib.mkIf cfg.enable {
     systemd.services.nixos-reconcile =
@@ -18,6 +24,13 @@ in
           |> lib.attrValues
           |> lib.filter (backup: backup.enable)
           |> lib.map (backup: "restic-backups-${backup.name}.service");
+
+        rebootLinks = [
+          "initrd"
+          "kernel"
+          "kernel-modules"
+        ]
+        ++ (cfg.rebootOnUnitChange |> lib.map (unit: "etc/systemd/system/${unit}"));
       in
       {
         description = "Reconcile the system with its deployment target";
@@ -36,13 +49,15 @@ in
           IFS= read -r closure < ${config.custom.services.deploy-webhook.deploymentTargetFile}
           nix build --no-link --max-jobs 0 --builders "" "$closure"
 
-          booted="$(readlink /run/booted-system/{initrd,kernel,kernel-modules})"
-          target="$(readlink "$closure"/{initrd,kernel,kernel-modules})"
-
-          mode=boot
-          if [[ "$booted" == "$target" ]]; then
-            mode=switch
-          fi
+          mode=switch
+          for link in ${lib.escapeShellArgs rebootLinks}; do
+            booted="$(readlink "/run/booted-system/$link" || true)"
+            target="$(readlink "$closure/$link" || true)"
+            if [[ "$booted" != "$target" ]]; then
+              mode=boot
+              break
+            fi
+          done
 
           nh os "$mode" \
             --bypass-root-check \
