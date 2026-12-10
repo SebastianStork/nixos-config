@@ -59,7 +59,7 @@ in
       networking.overlay.accessGroups = [ "automation" ];
 
       persistence.directories = [ "/var/lib/private/forgejo-runner" ];
-      
+
       services.nixos-reconcile.rebootOnUnitChange = [ "forgejo-runner-default.service" ];
     };
   };
