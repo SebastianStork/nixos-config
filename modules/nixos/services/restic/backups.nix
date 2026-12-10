@@ -48,8 +48,8 @@ in
 
   config = lib.mkIf (backups != [ ]) {
     assertions = lib.singleton {
-      assertion = config.custom.services.nightly-maintenance.enable;
-      message = "Restic backups require custom.services.nightly-maintenance to provide their schedule.";
+      assertion = config.custom.services.nixos-reconcile.enable;
+      message = "Restic backups require custom.services.nixos-reconcile to provide their schedule.";
     };
 
     sops = {

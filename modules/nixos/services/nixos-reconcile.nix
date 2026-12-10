@@ -5,13 +5,13 @@
   ...
 }:
 let
-  cfg = config.custom.services.nightly-maintenance;
+  cfg = config.custom.services.nixos-reconcile;
 in
 {
-  options.custom.services.nightly-maintenance.enable = lib.mkEnableOption "";
+  options.custom.services.nixos-reconcile.enable = lib.mkEnableOption "";
 
   config = lib.mkIf cfg.enable {
-    systemd.services.nixos-upgrade =
+    systemd.services.nixos-reconcile =
       let
         backupUnits =
           config.custom.services.restic.backups
@@ -57,7 +57,7 @@ in
         '';
       };
 
-    systemd.timers.nixos-upgrade = {
+    systemd.timers.nixos-reconcile = {
       wantedBy = [ "timers.target" ];
       timerConfig = {
         OnCalendar = "03:00";
