@@ -101,6 +101,7 @@ in
             "hermes/codeberg/access-token" = { };
             "hermes/openrouter/api-key" = { };
             "hermes/agentmail/api-key" = { };
+            "hermes/exa/api-key" = { };
           };
           templates = {
             "hermes.env" = {
@@ -111,6 +112,7 @@ in
                 CODEBERG_TOKEN=${config.sops.placeholder."hermes/codeberg/access-token"}
                 OPENROUTER_API_KEY=${config.sops.placeholder."hermes/openrouter/api-key"}
                 AGENTMAIL_API_KEY=${config.sops.placeholder."hermes/agentmail/api-key"}
+                EXA_API_KEY=${config.sops.placeholder."hermes/exa/api-key"}
               '';
               restartUnits = [ "hermes-agent.service" ];
             };
@@ -219,6 +221,13 @@ in
             skills = {
               create_dir = "~/.hermes/authored-skills";
               external_dirs = [ "~/.hermes/authored-skills" ];
+            };
+            web = {
+              search_backend = "exa";
+              extract_backend = "exa";
+              provider_tier.exa = "paid";
+              keyless_fallback = false;
+              keyless_rescue = false;
             };
           };
         };
