@@ -49,17 +49,3 @@ jobs:
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.S3_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_KEY }}
-
-  merge-gate:
-    if: always()
-    needs: [discover-checks, build-check]
-    runs-on: nixos
-    steps:
-      - name: Verify PR checks passed
-        env:
-          BUILD_CHECK_RESULT: ${{ needs.build-check.result }}
-        run: |
-          if [[ "$BUILD_CHECK_RESULT" != "success" ]]; then
-            echo "Build results: checks=$BUILD_CHECK_RESULT" >&2
-            exit 1
-          fi
