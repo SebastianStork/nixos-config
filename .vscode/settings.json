@@ -1,0 +1,17 @@
+{
+  "nix.serverSettings": {
+    "nixd": {
+      "nixpkgs": {
+        "expr": "(builtins.getFlake (toString ./.)).inputs.nixpkgs.legacyPackages.x86_64-linux"
+      },
+      "options": {
+        "nixos": {
+          "expr": "let flake = builtins.getFlake (toString ./.); hostname = flake.inputs.nixpkgs.lib.removeSuffix \"\\n\" (builtins.readFile /etc/hostname); in flake.nixosConfigurations.${hostname}.options"
+        },
+        "home-manager": {
+          "expr": "let flake = builtins.getFlake (toString ./.); hostname = flake.inputs.nixpkgs.lib.removeSuffix \"\\n\" (builtins.readFile /etc/hostname); host = flake.nixosConfigurations.${hostname}; in (host.extendModules { modules = [ { home-manager.sharedModules = [ flake.homeModules.default ]; } ]; }).options.home-manager.users.type.getSubOptions []"
+        }
+      }
+    }
+  }
+}
