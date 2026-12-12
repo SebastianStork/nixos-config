@@ -123,12 +123,6 @@
         domain = "home.${config.networking.domain}";
       };
 
-      searxng = {
-        enable = true;
-        domain = "search.${config.networking.domain}";
-        forwardAuth = true;
-      };
-
       scrutiny = {
         enable = true;
         domain = "scrutiny.${config.networking.domain}";

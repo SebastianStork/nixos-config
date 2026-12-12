@@ -29,7 +29,6 @@
 
       hermes-agent = {
         enable = true;
-        integrations.searxng.url = null;
         webapp = {
           enable = true;
           domain = "hermes.${config.networking.domain}";
