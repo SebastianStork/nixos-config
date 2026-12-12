@@ -267,16 +267,6 @@ in
       type = lib.types.port;
       default = 63958;
     };
-    searchEngine = lib.mkOption {
-      type = lib.types.nonEmptyStr;
-      default =
-        allHosts
-        |> lib.attrValues
-        |> lib.map (host: host.config.custom.web-services.searxng)
-        |> lib.filter (searxng: searxng.enable)
-        |> lib.map (searxng: searxng.domain)
-        |> self.lib.exactlyOne "enabled SearXNG instance";
-    };
   };
 
   config = lib.mkMerge [
@@ -307,14 +297,7 @@ in
             columns = [
               {
                 size = "full";
-                widgets =
-                  lib.singleton {
-                    type = "search";
-                    search-engine = "https://${cfg.searchEngine}/search?q={QUERY}";
-                    autofocus = true;
-                  }
-                  ++ applicationSitesWidgets
-                  ++ lib.singleton perHostSitesWidget;
+                widgets = applicationSitesWidgets ++ lib.singleton perHostSitesWidget;
               }
               {
                 size = "small";
