@@ -171,6 +171,16 @@ in
                   };
                 }
                 {
+                  alert = "BcachefsRedundancyLost";
+                  expr = "bcachefs_redundancy_lost == 1";
+                  for = "30m";
+                  annotations = {
+                    summary = "Reduced bcachefs redundancy on {{ $labels.instance }}";
+                    summary_resolved = "Redundancy alert cleared on {{ $labels.instance }}";
+                    description = "Some data may not survive another drive failure. Run `bcachefs fs failure-domains` and `bcachefs fs usage` on the monitored filesystem.";
+                  };
+                }
+                {
                   alert = "PersistVolumeNearlyFull";
                   expr = ''100 * (1 - node_filesystem_avail_bytes{job="node", mountpoint="/persist"} / node_filesystem_size_bytes{job="node", mountpoint="/persist"}) > 90'';
                   for = "10m";
