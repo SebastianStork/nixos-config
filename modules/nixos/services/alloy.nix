@@ -20,25 +20,35 @@ in
       default = 12345;
     };
     collect.metrics = {
-      system = lib.mkEnableOption "" // {
+      system.enable = lib.mkEnableOption "" // {
         default = true;
       };
-      caddy = lib.mkEnableOption "" // {
+      caddy.enable = lib.mkEnableOption "" // {
         default = config.services.caddy.enable;
       };
-      ncro = lib.mkEnableOption "" // {
+      ncro.enable = lib.mkEnableOption "" // {
         default = config.services.ncro.enable;
+      };
+      textfile = {
+        enable = lib.mkEnableOption "" // {
+          default = cfg.collect.metrics.textfile.directories != [ ];
+        };
+        directories = lib.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = [ ];
+        };
       };
     };
   };
 
   config = lib.mkIf cfg.enable {
     assertions =
-      cfg.collect.metrics
-      |> lib.attrNames
-      |> lib.filter (name: name != "system")
+      [
+        "caddy"
+        "ncro"
+      ]
       |> lib.map (name: {
-        assertion = cfg.collect.metrics.${name} -> config.services.${name}.enable;
+        assertion = cfg.collect.metrics.${name}.enable -> config.services.${name}.enable;
         message = self.lib.mkInvalidConfigMessage "Alloy metric collection for `${name}`" "the `${name}` service is not enabled";
       });
 
@@ -60,8 +70,6 @@ in
 
     environment.etc =
       let
-        anyIsTrue = attrs: attrs |> lib.attrValues |> lib.any lib.id;
-
         prometheusEndpoints =
           allHosts
           |> lib.attrValues
@@ -71,7 +79,7 @@ in
       in
       {
         "alloy/prometheus-endpoint.alloy" = {
-          enable = cfg.collect.metrics |> anyIsTrue;
+          enable = cfg.collect.metrics |> lib.attrValues |> lib.any (metric: metric.enable);
           text =
             prometheusEndpoints
             |> lib.map (url: ''
@@ -87,7 +95,7 @@ in
             '');
         };
         "alloy/system-metrics.alloy" = {
-          enable = cfg.collect.metrics.system;
+          enable = cfg.collect.metrics.system.enable;
           text = ''
             prometheus.exporter.unix "default" {
               enable_collectors = ["systemd", "processes"]
@@ -108,8 +116,43 @@ in
             }
           '';
         };
+        "alloy/textfile-metrics.alloy" = {
+          enable = cfg.collect.metrics.textfile.enable;
+          text =
+            cfg.collect.metrics.textfile.directories
+            |> lib.unique
+            |> lib.imap0 (
+              index: directory:
+              let
+                component = "textfile_${toString index}";
+              in
+              ''
+                prometheus.exporter.unix "${component}" {
+                  set_collectors = ["textfile"]
+                  textfile {
+                    directory = "${directory}"
+                  }
+                }
+
+                discovery.relabel "${component}" {
+                  targets = prometheus.exporter.unix.${component}.targets
+                  rule {
+                    target_label = "job"
+                    replacement = "node-textfile:${directory}"
+                  }
+                }
+
+                prometheus.scrape "${component}" {
+                  targets = discovery.relabel.${component}.output
+                  forward_to = [prometheus.remote_write.default.receiver]
+                  scrape_interval = "30s"
+                }
+              ''
+            )
+            |> lib.concatLines;
+        };
         "alloy/caddy-metrics.alloy" = {
-          enable = cfg.collect.metrics.caddy;
+          enable = cfg.collect.metrics.caddy.enable;
           text = ''
             prometheus.scrape "caddy" {
               targets = [{
@@ -123,7 +166,7 @@ in
           '';
         };
         "alloy/ncro-metrics.alloy" = {
-          enable = cfg.collect.metrics.ncro;
+          enable = cfg.collect.metrics.ncro.enable;
           text = ''
             prometheus.scrape "ncro" {
               targets = [{
