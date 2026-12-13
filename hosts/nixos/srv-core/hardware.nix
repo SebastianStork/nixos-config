@@ -56,6 +56,7 @@
   };
 
   fileSystems."/persist".depends = [ "/nix" ];
+  services.bcachefs.autoScrub.enable = true;
 
   hardware = {
     enableRedistributableFirmware = true;
