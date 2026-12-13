@@ -18,7 +18,7 @@ in
       enable = true;
       clean = {
         enable = true;
-        dates = "weekly";
+        dates = "daily";
         extraArgs =
           [
             "--keep 10"
