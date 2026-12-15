@@ -95,7 +95,7 @@
         # Large outer gaps on special workspaces
         "s[true], gapsout:60"
 
-        "special:flake, on-created-empty:foot ${lib.optionalString config.custom.programs.herdr.enable "herdr"}"
+        "special:flake, on-created-empty:${lib.optionalString config.custom.programs.herdr.enable "herdr-app"}"
       ]
       ++ lib.optional config.custom.programs.spotify.enable "special:music, on-created-empty:spotify"
       ++ lib.optional config.custom.programs.discord.enable "special:chat, on-created-empty:discord"

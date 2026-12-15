@@ -3,6 +3,7 @@
   inputs,
   self,
   pkgs,
+  pkgs-unstable,
   lib,
   ...
 }:
@@ -80,6 +81,7 @@
     mutableUsers = false;
     users.seb = {
       isNormalUser = true;
+      linger = true;
       description = "Sebastian Stork";
       hashedPasswordFile = config.sops.secrets."seb-password".path;
       extraGroups = [ "wheel" ];
@@ -103,6 +105,7 @@
       pkgs.btop
       pkgs.jq
       pkgs.nix-output-monitor
+      pkgs-unstable.herdr-core
     ];
   };
 
