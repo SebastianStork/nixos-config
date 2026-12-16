@@ -388,6 +388,19 @@ in
             ''
             + (oldAttrs.preInstallCheck or "");
 
+            # See https://github.com/kovidgoyal/calibre/commit/a6fe52ee659042f9b23f5b9ba50c69b5f4e81214
+            installCheckPhase =
+              if lib.versionAtLeast oldAttrs.version "9.20.0" then
+                lib.warn ''
+                  hermes-agent: `calibre` ${oldAttrs.version} now includes the fix for test_key_that_is_not_acknowledged; remove this test override
+                '' oldAttrs.installCheckPhase
+              else
+                oldAttrs.installCheckPhase
+                |>
+                  lib.replaceStrings
+                    [ "python setup.py test " ]
+                    [ "python setup.py test --exclude-test-name test_key_that_is_not_acknowledged " ];
+
             preFixup = ''
               qtWrapperArgs+=(--prefix PYTHONPATH : "${browserforgePythonPath}")
             ''
