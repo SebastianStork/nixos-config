@@ -46,6 +46,7 @@ in
       enable = true;
       settings = {
         server.listen = "127.0.0.1:${lib.toString cfg.port}";
+        cache.negative_ttl = "5s";
         upstreams =
           s3BinaryCaches
           ++ peerSubstituters
@@ -66,7 +67,10 @@ in
 
     networking.hosts."127.0.0.1" = [ "ncro" ];
 
-    nix.settings.substituters = lib.mkForce [ "http://ncro:${lib.toString cfg.port}?trusted=true" ];
+    nix.settings = {
+      narinfo-cache-negative-ttl = 0;
+      substituters = lib.mkForce [ "http://ncro:${lib.toString cfg.port}?trusted=true" ];
+    };
 
     custom.persistence.directories = [ "/var/lib/private/ncro" ];
   };
