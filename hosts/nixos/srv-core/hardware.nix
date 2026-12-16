@@ -15,14 +15,8 @@
       "coretemp"
       "it87"
     ];
-    extraModulePackages = [
-      # Compress + hiPrio so the fork overrides the in-tree it87.ko.xz (which lacks IT8613 support).
-      (lib.hiPrio (
-        config.boot.kernelPackages.it87.overrideAttrs {
-          postInstall = ''xz "$out/lib/modules/"*/kernel/drivers/hwmon/it87.ko'';
-        }
-      ))
-    ];
+    # Prefer the fork over the in-tree driver, which lacks IT8613 support.
+    extraModulePackages = [ (lib.hiPrio config.boot.kernelPackages.it87) ];
     initrd.availableKernelModules = [
       "xhci_pci"
       "ahci"
