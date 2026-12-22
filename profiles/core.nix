@@ -42,8 +42,8 @@
       ];
       commit-lock-file-summary = "flake.lock: Update";
       allow-import-from-derivation = false;
-      min-free = 4 * 1024 * 1024 * 1024;
-      max-free = 6 * 1024 * 1024 * 1024;
+      min-free = lib.mkDefault (4 * self.lib.GiB);
+      max-free = lib.mkDefault (6 * self.lib.GiB);
       fallback = true;
     };
   };

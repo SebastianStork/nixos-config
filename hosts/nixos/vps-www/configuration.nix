@@ -4,6 +4,11 @@
 
   system.stateVersion = "25.11";
 
+  nix.settings = {
+    min-free = 6 * self.lib.GiB;
+    max-free = 8 * self.lib.GiB;
+  };
+
   custom = {
     boot.loader.systemd-boot.enable = true;
 

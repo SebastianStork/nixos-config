@@ -1,6 +1,8 @@
 { self, lib, ... }:
 {
   flake.lib = {
+    GiB = 1024 * 1024 * 1024;
+
     concatWords = words: words |> lib.concatStringsSep " ";
 
     headOrNull = list: if list == [ ] then null else list |> lib.head;
