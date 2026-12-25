@@ -42,7 +42,13 @@ in
         caddy.virtualHosts.${cfg.domain} = {
           extraConfig = "import freshrss";
           allowedGroups = [ "client" ];
-          allowTrustedUnderlay = false;
+          forwardAuth = {
+            enable = true;
+            bypassPaths = [
+              "/api/greader.php"
+              "/api/greader.php/*"
+            ];
+          };
         };
 
         restic.backups.freshrss = lib.mkIf cfg.doBackups {
