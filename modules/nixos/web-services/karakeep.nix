@@ -19,9 +19,9 @@ in
 
   config = lib.mkIf cfg.enable {
     sops = {
-      secrets."karakeep/openai-api-key" = { };
+      secrets."karakeep/openrouter-api-key" = { };
       templates."karakeep.env" = {
-        content = "OPENAI_API_KEY=${config.sops.placeholder."karakeep/openai-api-key"}";
+        content = "OPENAI_API_KEY=${config.sops.placeholder."karakeep/openrouter-api-key"}";
         owner = config.users.users.karakeep.name;
         restartUnits = [ "karakeep-web.service" ];
       };
@@ -34,6 +34,9 @@ in
         PORT = lib.toString cfg.port;
         DISABLE_NEW_RELEASE_CHECK = "true";
         OCR_LANGS = "eng,deu";
+        OPENAI_BASE_URL = "https://openrouter.ai/api/v1";
+        INFERENCE_TEXT_MODEL = "deepseek/deepseek-v4.1-flash-1214";
+        INFERENCE_IMAGE_MODEL = "deepseek/deepseek-v4.1-flash-1214";
 
         NEXT_CACHE_DIR = "/var/cache/karakeep";
         NEXTAUTH_URL = "https://${cfg.domain}";
