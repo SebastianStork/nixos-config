@@ -58,7 +58,7 @@ in
 
       meta.sites.${cfg.domain} = {
         title = "FreshRSS";
-        icon = "sh:freshrss";
+        icon = "freshrss";
       };
     };
   };
