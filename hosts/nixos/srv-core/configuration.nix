@@ -113,6 +113,12 @@
         doBackups = true;
       };
 
+      freshrss = {
+        enable = true;
+        domain = "rss.${config.networking.domain}";
+        doBackups = true;
+      };
+
       grafana = {
         enable = true;
         domain = "grafana.${config.networking.domain}";
