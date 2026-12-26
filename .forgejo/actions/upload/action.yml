@@ -5,4 +5,4 @@ runs:
   steps:
     - name: Upload
       shell: bash
-      run: TMPDIR="$HOME/tmp" nix copy ./result --to 's3://cache.splitleaf.de?endpoint=api.s3.splitleaf.de&region=garage'
+      run: TMPDIR="$HOME/tmp" nix copy ./result --to 's3://cache.splitleaf.de?endpoint=api.s3.splitleaf.de&region=garage' --refresh
