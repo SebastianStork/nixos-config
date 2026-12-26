@@ -28,6 +28,7 @@ let
     |> lib.map (cache: {
       url = "https://${cache.domain}";
       inherit priority;
+      on_unavailable = "skip";
     });
 in
 {
