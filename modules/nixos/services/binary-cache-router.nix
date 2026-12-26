@@ -70,6 +70,7 @@ in
 
     nix.settings = {
       narinfo-cache-negative-ttl = 0;
+      narinfo-cache-positive-ttl = 0;
       substituters = lib.mkForce [ "http://ncro:${lib.toString cfg.port}?trusted=true" ];
     };
 
