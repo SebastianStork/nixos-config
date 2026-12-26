@@ -47,6 +47,7 @@ in
             bypassPaths = [
               "/api/greader.php"
               "/api/greader.php/*"
+              "/api/index.php"
             ];
           };
         };
@@ -65,6 +66,7 @@ in
       meta.sites.${cfg.domain} = {
         title = "FreshRSS";
         icon = "freshrss";
+        checkPath = "/api/index.php";
       };
     };
   };
