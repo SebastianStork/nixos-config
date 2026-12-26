@@ -4,7 +4,6 @@
   self,
   lib,
   pkgs,
-  pkgs-unstable,
   allHosts,
   ...
 }:
@@ -373,39 +372,22 @@ in
             };
           });
 
-          browserforgePythonPath =
-            [ pkgs-unstable.python314Packages.browserforge ] |> pkgs-unstable.python314Packages.makePythonPath;
+          browserforgePythonPath = pkgs.python314Packages.makePythonPath [
+            pkgs.python314Packages.browserforge
+          ];
 
-          calibre = pkgs-unstable.calibre.overrideAttrs (oldAttrs: {
-            postPatch = (oldAttrs.postPatch or "") + ''
-              cat > resources/system-camoufox.json <<'EOF'
-              {"binary":"${camoufox}/lib/camoufox/camoufox-bin","resource_dir":"${camoufox}/lib/camoufox"}
-              EOF
-            '';
-
-            preInstallCheck = ''
-              export PYTHONPATH="${browserforgePythonPath}''${PYTHONPATH:+:$PYTHONPATH}"
-            ''
-            + (oldAttrs.preInstallCheck or "");
-
-            # See https://github.com/kovidgoyal/calibre/commit/a6fe52ee659042f9b23f5b9ba50c69b5f4e81214
-            installCheckPhase =
-              if lib.versionAtLeast oldAttrs.version "9.20.0" then
-                lib.warn ''
-                  hermes-agent: `calibre` ${oldAttrs.version} now includes the fix for test_key_that_is_not_acknowledged; remove this test override
-                '' oldAttrs.installCheckPhase
-              else
-                oldAttrs.installCheckPhase
-                |>
-                  lib.replaceStrings
-                    [ "python setup.py test " ]
-                    [ "python setup.py test --exclude-test-name test_key_that_is_not_acknowledged " ];
-
-            preFixup = ''
-              qtWrapperArgs+=(--prefix PYTHONPATH : "${browserforgePythonPath}")
-            ''
-            + (oldAttrs.preFixup or "");
-          });
+          # Calibre reads this file from its system resources, not the user config.
+          calibreResources = pkgs.runCommand "fanficfare-calibre-resources" { } ''
+            mkdir -p "$out"
+            ln -s ${pkgs.calibre}/share/calibre/* "$out/"
+            rm -f "$out/system-camoufox.json"
+            cat > "$out/system-camoufox.json" <<'EOF'
+            ${builtins.toJSON {
+              binary = "${camoufox}/lib/camoufox/camoufox-bin";
+              resource_dir = "${camoufox}/lib/camoufox";
+            }}
+            EOF
+          '';
 
           fanFicFarePlugin = pkgs.fetchurl {
             url = "https://github.com/JimmXinu/FanFicFare/releases/download/v4.63.0/FanFicFarePlugin-v4.63.0.zip";
@@ -415,13 +397,15 @@ in
           fanFicFare = pkgs.writeShellApplication {
             name = "fanficfare";
             runtimeInputs = [
-              calibre
+              pkgs.calibre
               pkgs.coreutils
               pkgs.util-linux
             ];
             text = ''
               state_dir="''${XDG_STATE_HOME:-$HOME/.local/state}/fanficfare-calibre"
               export CALIBRE_CONFIG_DIRECTORY="$state_dir/config"
+              export CALIBRE_RESOURCES_PATH="${calibreResources}"
+              export PYTHONPATH="${browserforgePythonPath}''${PYTHONPATH:+:$PYTHONPATH}"
               library_dir="$state_dir/library"
               installed_plugin="$CALIBRE_CONFIG_DIRECTORY/plugins/FanFicFare.zip"
 
