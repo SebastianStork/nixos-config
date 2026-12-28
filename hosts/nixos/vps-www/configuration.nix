@@ -32,6 +32,11 @@
         ];
       };
 
+      nixbot.webhookIngress = {
+        enable = true;
+        domain = "nixbot-hooks.web.sstork.dev";
+      };
+
       forgejo-runner = {
         enable = true;
         forgejoUrl = "https://codeberg.org";

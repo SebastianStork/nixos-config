@@ -73,6 +73,12 @@
         enable = true;
         domain = "cache.${config.networking.domain}";
       };
+
+      nixbot = {
+        enable = true;
+        domain = "nixbot.${config.networking.domain}";
+        oauthClientId = "6b77c6bd-72fb-41c5-82aa-895ece581c34";
+      };
     };
 
     web-services = {
@@ -133,5 +139,10 @@
         domain = "speedtest.${config.networking.domain}";
       };
     };
+  };
+
+  services.nixbot = {
+    evalWorkerCount = 1;
+    evalMaxMemorySize = 3072;
   };
 }
