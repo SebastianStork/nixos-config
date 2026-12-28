@@ -62,6 +62,8 @@ in
         analytics.reporting_enabled = false;
       };
 
+      declarativePlugins = [ pkgs.grafanaPlugins.prometheus ];
+
       provision = {
         enable = true;
 
