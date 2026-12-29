@@ -11,6 +11,7 @@
     programs = {
       zsh = {
         enable = true;
+        defaultKeymap = "emacs";
         dotDir = "${config.xdg.configHome}/zsh";
 
         autocd = true;
