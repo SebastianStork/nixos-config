@@ -29,7 +29,6 @@ in
 
     services.karakeep = {
       enable = true;
-      browser.enable = false;
       environmentFile = config.sops.templates."karakeep.env".path;
       extraEnvironment = {
         PORT = lib.toString cfg.port;
