@@ -9,6 +9,25 @@
 }:
 let
   cfg = config.custom.services.hermes-agent;
+  officialPlugin =
+    name:
+    let
+      catalog = "${inputs.hermes-agent}/plugin-catalog/${name}.yaml" |> lib.readFile;
+      catalogValue =
+        key:
+        catalog
+        |> lib.splitString "\n"
+        |> lib.findFirst (lib.hasPrefix "${key}: ") (
+          throw "Hermes plugin catalog entry for ${name} has no ${key}"
+        )
+        |> lib.removePrefix "${key}: ";
+      source = builtins.fetchGit {
+        url = catalogValue "repo";
+        rev = catalogValue "sha";
+        inherit name;
+      };
+    in
+    pkgs.runCommand name { } "cp -r ${source}/${catalogValue "subdir"} $out";
 in
 {
   imports = [ inputs.hermes-agent.nixosModules.default ];
@@ -169,6 +188,7 @@ in
               clarify_timeout = 600;
             };
             approvals.destructive_slash_confirm = false;
+            plugins.enabled = config.services.hermes-agent.extraPlugins |> lib.map lib.getName;
             auxiliary =
               let
                 deepseek = {
@@ -234,6 +254,7 @@ in
         systemd.services.hermes-agent.restartTriggers = [
           (lib.toJSON config.services.hermes-agent.environment)
           (lib.toJSON config.services.hermes-agent.environmentFiles)
+          (lib.toJSON config.services.hermes-agent.extraPlugins)
           (lib.toJSON config.services.hermes-agent.mcpServers)
           (lib.toJSON config.services.hermes-agent.settings)
         ];
@@ -256,6 +277,7 @@ in
           message = self.lib.mkUnprotectedMessage "Hermes Agent";
         };
 
+        services.hermes-agent.extraPlugins = [ (officialPlugin "hermes-mobile-app-connector") ];
         services.hermes-agent.settings = {
           dashboard.oauth = {
             provider = "self-hosted";
@@ -439,45 +461,19 @@ in
         }
       ))
 
-      (lib.mkIf (cfg.integrations.homeAssistant.url != null) (
-        let
-          catalog = "${inputs.hermes-agent}/plugin-catalog/homeassistant.yaml" |> lib.readFile;
-          catalogValue =
-            key:
-            catalog
-            |> lib.splitString "\n"
-            |> lib.findFirst (lib.hasPrefix "${key}: ") (
-              throw "Hermes plugin catalog entry for Home Assistant has no ${key}"
-            )
-            |> lib.removePrefix "${key}: ";
-          plugin =
-            let
-              source = builtins.fetchGit {
-                url = catalogValue "repo";
-                rev = catalogValue "sha";
-                name = "homeassistant";
-              };
-            in
-            pkgs.runCommand "homeassistant" { } "cp -r ${source}/${catalogValue "subdir"} $out";
-          restartTriggers = config.services.hermes-agent.extraPlugins |> lib.toJSON |> lib.singleton;
-        in
-        {
-          sops = {
-            secrets."hermes/home-assistant/access-token" = { };
-            templates."hermes.env".content = ''
-              HASS_TOKEN=${config.sops.placeholder."hermes/home-assistant/access-token"}
-            '';
-          };
+      (lib.mkIf (cfg.integrations.homeAssistant.url != null) {
+        sops = {
+          secrets."hermes/home-assistant/access-token" = { };
+          templates."hermes.env".content = ''
+            HASS_TOKEN=${config.sops.placeholder."hermes/home-assistant/access-token"}
+          '';
+        };
 
-          services.hermes-agent = {
-            extraPlugins = [ plugin ];
-            environment.HASS_URL = cfg.integrations.homeAssistant.url;
-            settings.plugins.enabled = [ "homeassistant" ];
-          };
-
-          systemd.services.hermes-agent.restartTriggers = restartTriggers;
-        }
-      ))
+        services.hermes-agent = {
+          extraPlugins = [ (officialPlugin "homeassistant") ];
+          environment.HASS_URL = cfg.integrations.homeAssistant.url;
+        };
+      })
 
       (lib.mkIf (cfg.integrations.trek.url != null) {
         services.hermes-agent.mcpServers.trek = {
