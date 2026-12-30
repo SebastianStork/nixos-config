@@ -144,9 +144,19 @@ in
             let
               upstream = inputs.hermes-agent.packages.${pkgs.stdenv.hostPlatform.system}.default;
             in
-            # Untagged builds have no release version. Hermes treats "unknown" as inconclusive,
-            # but interprets upstream's "0.0.0" placeholder as too old for version-gated plugins.
-            if upstream.version == "0.0.0" then upstream.override { version = "unknown"; } else upstream;
+            if
+              lib.elem upstream.version [
+                "0.0.0"
+                "unknown"
+              ]
+            then
+              # Mobile pairing needs a numeric version even when the flake omits the release stamp.
+              upstream.override {
+                version =
+                  "${inputs.hermes-agent}/pyproject.toml" |> lib.importTOML |> (metadata: metadata.project.version);
+              }
+            else
+              upstream;
           extraPackages = [
             pkgs.tirith
             pkgs.jq
