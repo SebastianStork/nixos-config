@@ -294,6 +294,7 @@ in
             self_hosted = {
               issuer = cfg.webapp.oidcIssuer;
               client_id = "hermes";
+              scopes = "openid profile email offline_access";
             };
           };
           webapp = {
@@ -313,6 +314,7 @@ in
 
             personal-auth.oidcClients.hermes = {
               clientName = "Hermes";
+              allowOfflineAccess = true;
               public = true;
               redirectUris = [ "https://${cfg.webapp.domain}/auth/callback" ];
             };

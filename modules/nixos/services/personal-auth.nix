@@ -54,6 +54,7 @@ in
                 type = lib.types.nonEmptyStr;
               };
               public = lib.mkEnableOption "";
+              allowOfflineAccess = lib.mkEnableOption "";
               redirectUris = lib.mkOption {
                 type = lib.types.nonEmptyListOf lib.types.nonEmptyStr;
               };
@@ -211,6 +212,13 @@ in
                     "openid"
                     "profile"
                     "email"
+                  ]
+                  ++ lib.optional client.allowOfflineAccess "offline_access";
+                }
+                // lib.optionalAttrs client.allowOfflineAccess {
+                  grant_types = [
+                    "authorization_code"
+                    "refresh_token"
                   ];
                 }
                 // (
